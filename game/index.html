@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ashfall Court — a dueling card game</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E♛%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="ashfall"></canvas>
+
+<div id="app">
+  <main id="table" aria-label="Duel table"></main>
+  <aside id="side">
+    <div id="chronicle" aria-label="Chronicle of the duel"></div>
+    <div id="hint-bar">Choose a card from your hand, or click a glowing courtier to attack.</div>
+    <div id="controls-bar">
+      <button id="btn-help" type="button">How to play (H)</button>
+      <button id="btn-mute" type="button">Sound (M)</button>
+      <button id="btn-restart" type="button">New duel (R)</button>
+      <div>Keys: 1–8 pick a card · ←/→ choose lane or target · Enter confirm · Space end turn · Esc cancel</div>
+    </div>
+  </aside>
+</div>
+
+<section id="title-screen" class="overlay">
+  <div class="title-box">
+    <h1 class="game-title">ASHFALL COURT</h1>
+    <p class="game-subtitle">A dueling card game of the burned palace — chain a suit, read her intent, take the throne.</p>
+    <div id="title-fan" class="title-fan"></div>
+    <div class="suit-mottoes" id="suit-mottoes"></div>
+    <div class="difficulty-row" id="difficulty-row"></div>
+    <button id="btn-start" class="big-btn" type="button">⚔ &nbsp;Begin the Duel&nbsp; ⚔</button>
+    <button id="btn-title-help" class="ghost-btn" type="button">How to play</button>
+  </div>
+</section>
+
+<section id="mulligan-screen" class="overlay" hidden>
+  <div class="mulligan-box">
+    <h2>YOUR OPENING HAND</h2>
+    <p id="mulligan-line">The Duchess watches you count your cards. Keep this hand, or burn it and draw five fresh?</p>
+    <div id="mulligan-hand" class="mulligan-hand"></div>
+    <button id="btn-keep" class="big-btn" type="button">Keep this hand</button>
+    <button id="btn-redraw" class="ghost-btn" type="button">Burn &amp; redraw</button>
+  </div>
+</section>
+
+<section id="help-screen" class="overlay" hidden>
+  <div class="help-box">
+    <h2>HOW THE COURT DUELS</h2>
+    <p>You and the Cinder Duchess each hold a hero with a life total, a hand of cards and
+    <strong>three lanes</strong>. Reduce her life to zero before she reduces yours.</p>
+    <ul>
+      <li><strong>Aether ◆</strong> pays for cards. It refills each round and grows by one, up to ten.</li>
+      <li><strong>Courtiers</strong> (⚔ power / ⛨ guard) take a lane. They cannot attack the turn they arrive,
+      unless they are <strong>Swift</strong>. <strong>Edicts</strong> are one-shot spells.</li>
+      <li><strong>Attacking:</strong> click a glowing courtier, then an enemy courtier — damage is simultaneous —
+      or her hero, but only through your own <strong>open lane</strong>. <strong>Guard</strong> courtiers must be answered first.
+      <strong>Pierce</strong> carries excess damage through to the hero.</li>
+      <li><strong>Court Chain:</strong> play two cards of one suit in a turn and the second arrives +1/+1
+      and refunds 1 Aether. Chainable cards glow gold.</li>
+      <li><strong>Court Favor:</strong> hold all three lanes in one suit and each gains +2 ⚔.</li>
+      <li><strong>Her intent</strong> is written on the midline every round — block the lane, trade the marked
+      courtier, or race her. She plays by the same rules you do.</li>
+      <li>Keywords: <strong>Lifedrain</strong> heals your hero for damage dealt; <strong>Thorns</strong> wounds attackers back.</li>
+    </ul>
+    <p>Mouse: click a hand card, then a lane or target. Keyboard: 1–8 pick a card, ←/→ choose,
+    Enter confirms, Space ends the turn, H help, M mute, R new duel.</p>
+    <p style="text-align:center; margin-top:16px"><button id="btn-close-help" class="big-btn" type="button">Back to the table</button></p>
+  </div>
+</section>
+
+<section id="end-screen" class="overlay" hidden>
+  <div class="end-box" id="end-box"></div>
+</section>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
