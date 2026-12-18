@@ -110,6 +110,7 @@ function laneElement(state, side, lane, ui) {
   const card = cardElement(def, instance, { effectivePower: effectivePower(state, side, instance) });
   if (ui.selectedAttacker === instance.uid) card.classList.add('card-selected');
   if (ui.targetUids?.includes(instance.uid)) card.classList.add('card-targetable');
+  if (ui.cursorUid === instance.uid) card.classList.add('card-cursor');
   if (side === 'player' && state.turn === 'player' && !instance.sick && !instance.exhausted && state.phase === 'play') {
     card.classList.add('card-ready');
   }

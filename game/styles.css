@@ -11,6 +11,15 @@ body {
 }
 #ashfall { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
 #app { display: flex; height: 100vh; position: relative; z-index: 1; }
+/* The table is designed at 1280×800; scale it whole on smaller desktops
+   instead of clipping the player's hand. */
+@media (max-height: 820px) { #app { zoom: 0.92; } .overlay { zoom: 0.92; } }
+@media (max-height: 740px) { #app { zoom: 0.84; } .overlay { zoom: 0.84; } }
+@media (max-width: 1180px) { #app { zoom: 0.9; } .overlay { zoom: 0.9; } }
+@media (max-width: 1060px) { #app { zoom: 0.8; } .overlay { zoom: 0.8; } }
+@media (prefers-reduced-motion: reduce) {
+  #table.shake, #table.shake-big, .card-arriving, .float-text, .spark { animation: none; }
+}
 
 /* ---------- table layout ---------- */
 #table {
@@ -164,6 +173,7 @@ body {
 .card-ready { box-shadow: 0 7px 16px rgba(0,0,0,.62), 0 0 16px rgba(88,217,119,.75); cursor: pointer; }
 .card-selected { outline: 3.5px solid #ffd76a; outline-offset: 2px; box-shadow: 0 12px 26px rgba(0,0,0,.7), 0 0 26px rgba(255,201,60,.9); }
 .card-targetable { outline: 3.5px solid #ff5340; outline-offset: 2px; cursor: crosshair; animation: pulseRed .7s infinite alternate; }
+.card-cursor { outline: 4px solid #fff3c4; outline-offset: 3px; }
 .card-unaffordable { filter: grayscale(.6) brightness(.68); }
 .card-playable { cursor: pointer; }
 .card-chainable { box-shadow: 0 7px 16px rgba(0,0,0,.62), 0 0 18px rgba(255,201,60,.85); }

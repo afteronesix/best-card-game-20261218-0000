@@ -66,6 +66,8 @@ export function pushLog(state, text, kind = 'info') {
 }
 
 export function otherSide(side) { return side === 'player' ? 'enemy' : 'player'; }
+/** Chronicle grammar: "You play", but "The Cinder Duchess plays". */
+export function verb(side, base) { return side === 'player' ? base : `${base}s`; }
 export function defOf(instance) { return CARD_BY_ID[instance.defId]; }
 export function boardCards(sideState) { return sideState.board.filter(Boolean); }
 
@@ -74,7 +76,7 @@ export function drawCard(state, side) {
   if (me.deck.length === 0) {
     me.fatigue += 1;
     damageHero(state, side, me.fatigue, 'fatigue');
-    pushLog(state, `${me.name} draws on an empty deck — fatigue ${me.fatigue}.`, 'bad');
+    pushLog(state, `${me.name} ${verb(side, 'draw')} on an empty deck — fatigue ${me.fatigue}.`, 'bad');
     return null;
   }
   const id = me.deck.pop();
@@ -174,7 +176,7 @@ export function playCourtier(state, side, handIndex, lane) {
     instance.power += 1; instance.guard += 1; instance.maxGuard += 1; instance.chained = true;
   }
   me.board[lane] = instance;
-  pushLog(state, `${me.name} plays ${def.name} (${def.cost}◆ ${instance.power}/${instance.guard}) to lane ${lane + 1}.`);
+  pushLog(state, `${me.name} ${verb(side, 'play')} ${def.name} (${def.cost}◆ ${instance.power}/${instance.guard}) to lane ${lane + 1}.`);
   arrivalEffect(state, side, instance);
   checkWinner(state);
   return instance;
@@ -197,7 +199,7 @@ export function castEdict(state, side, handIndex, targetUid = null) {
   me.aether -= def.cost;
   me.played += 1;
   applyChain(state, side, def);
-  pushLog(state, `${me.name} casts ${def.name}.`, 'spell');
+  pushLog(state, `${me.name} ${verb(side, 'cast')} ${def.name}.`, 'spell');
   switch (def.effect) {
     case 'damage':
       damageCard(state, foeSide, target, def.amount);
@@ -237,7 +239,7 @@ export function damageHero(state, side, amount, source = '') {
   const me = state[side];
   me.hp -= amount;
   state[otherSide(side)].damageDealt += amount;
-  pushLog(state, `${me.name} takes ${amount} damage${source ? ` from ${source}` : ''} — ${Math.max(0, me.hp)} life left.`, side === 'player' ? 'bad' : 'good');
+  pushLog(state, `${me.name} ${verb(side, 'take')} ${amount} damage${source ? ` from ${source}` : ''} — ${Math.max(0, me.hp)} life left.`, side === 'player' ? 'bad' : 'good');
   checkWinner(state);
 }
 

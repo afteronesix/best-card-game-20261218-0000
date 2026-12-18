@@ -42,13 +42,13 @@ function richMidDuel(state) {
 
   state.log = [];
   pushLog(state, 'Round 5 — your move.', 'good');
-  pushLog(state, 'You plays Ashfall Knight (3◆ 4/3) to lane 1.');
+  pushLog(state, 'You play Ashfall Knight (3◆ 4/3) to lane 1.');
   pushLog(state, 'The Cinder Duchess casts Ember Bolt.', 'spell');
   pushLog(state, 'Pyre Herald clashes with Ashfall Knight — both survive, scarred.', 'hit');
   pushLog(state, 'Drowned Bell (Guard) blocks lane 2. Her hero is safe behind it.');
   pushLog(state, 'The Cinder Duchess plays Gilded Lancer (4◆ 5/3) to lane 3.');
-  pushLog(state, 'Gilded Lancer strikes You for 5! You takes 5 damage — 21 life left.', 'bad');
-  pushLog(state, 'You plays Ember Duelist (2◆ 4/3) to lane 2.');
+  pushLog(state, 'Gilded Lancer strikes You for 5! You take 5 damage — 21 life left.', 'bad');
+  pushLog(state, 'You play Ember Duelist (2◆ 4/3) to lane 2.');
   pushLog(state, 'Court Chain ×2 — ember answers ember: +1 Aether, +1/+1.', 'chain');
   pushLog(state, 'Round 6 — your move.', 'good');
   state.intent = readIntent(state);

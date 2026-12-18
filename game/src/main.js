@@ -3,7 +3,7 @@
 // (then a lane or target) or pick a ready courtier (then what it attacks).
 
 import { DUCHESS_LINES, planAttack, planSummons, readIntent } from './ai.js';
-import { CARD_BY_ID, SUITS } from './cards.js';
+import { CARD_BY_ID, SUITS, shuffle } from './cards.js';
 import {
   DIFFICULTIES, attack, beginDuel, boardCards, castEdict, createGame, defOf,
   endTurn, legalTargets, playCourtier, scoreOf,
@@ -19,6 +19,7 @@ let state = createGame({ seed: Number(params.get('seed')) || (Date.now() % 10000
 let ui = { hint: 'Choose a card from your hand, or click a glowing courtier to attack.' };
 let busy = false;
 let cursorLane = 0;
+let duelGeneration = 0; // bumped on restart so a pending enemy turn dies with its duel
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -36,6 +37,7 @@ function clearSelection() {
   ui.selectedAttacker = undefined;
   ui.targetUids = undefined;
   ui.targetHero = undefined;
+  ui.cursorUid = undefined;
   ui.placingLane = false;
   ui.cursorLane = undefined;
 }
@@ -76,6 +78,7 @@ function showTitle() {
 }
 
 function startDuel() {
+  duelGeneration += 1;
   state = createGame({ seed: Number(params.get('seed')) || Math.floor(Math.random() * 100000), difficulty });
   clearSelection();
   busy = false;
@@ -96,7 +99,9 @@ function showMulligan() {
 
 function keepHand(redraw) {
   if (redraw) {
-    state.player.deck.push(...state.player.hand);
+    // Burn the hand back into the deck and shuffle, so the five fresh cards
+    // really are fresh — not the same five popped off the top again.
+    state.player.deck = shuffle([...state.player.deck, ...state.player.hand], state.rng);
     state.player.hand = [];
     for (let i = 0; i < 5; i += 1) state.player.hand.push(state.player.deck.pop());
     sfx.draw();
@@ -131,7 +136,14 @@ function selectHandCard(index) {
     const targets = boardCards(state.enemy);
     if (!targets.length) { setHint(`${def.name} needs an enemy courtier — her lanes are empty.`); clearSelection(); refresh(); return; }
     ui.targetUids = targets.map((card) => card.uid);
-    setHint(`Cast ${def.name} — click the enemy courtier it strikes.`);
+    ui.cursorUid = ui.targetUids[0];
+    setHint(`Cast ${def.name} — click the enemy courtier it strikes, or ←/→ + Enter.`);
+  } else if (def.effect === 'sweep' && boardCards(state.enemy).length === 0) {
+    setHint(`${def.name} would burn empty lanes — hold it until she commits a court.`);
+    clearSelection(); refresh(); return;
+  } else if (def.effect === 'rallyAll' && boardCards(state.player).length === 0) {
+    setHint(`${def.name} needs a court to rally — play a courtier first.`);
+    clearSelection(); refresh(); return;
   } else {
     castSelectedEdict(null);
   }
@@ -179,6 +191,7 @@ function selectAttacker(uid) {
   const legal = legalTargets(state, 'player', attacker);
   ui.targetUids = legal.cards.map((card) => card.uid);
   ui.targetHero = legal.hero ? 'enemy' : undefined;
+  ui.cursorUid = legal.hero ? 'hero' : ui.targetUids[0];
   sfx.select();
   setHint(legal.hero
     ? `${defOf(attacker).name} can strike her hero through the open lane — or clash with a courtier.`
@@ -204,12 +217,14 @@ function strikeWithSelected(targetUid) {
 
 function afterPlayerAction(hint) {
   if (state.winner) { showEnd(); refresh(); return; }
+  state.intent = readIntent(state); // killing her threat changes what she means to do
   ui.hint = hint;
   refresh();
 }
 
 async function onEndTurn() {
   if (busy || state.turn !== 'player' || state.phase !== 'play') return;
+  const generation = duelGeneration;
   clearSelection();
   busy = true;
   endTurn(state);
@@ -217,7 +232,9 @@ async function onEndTurn() {
   ui.hint = `${state.enemy.name} considers her hand…`;
   refresh();
   await wait(650);
-  await enemyTurn();
+  if (generation !== duelGeneration) return; // restarted mid-turn: this duel is gone
+  await enemyTurn(generation);
+  if (generation !== duelGeneration) return;
   busy = false;
   if (state.winner) { showEnd(); refresh(); return; }
   state.intent = readIntent(state);
@@ -228,10 +245,10 @@ async function onEndTurn() {
 
 /* ---------------- the Duchess plays ---------------- */
 
-async function enemyTurn() {
+async function enemyTurn(generation) {
   // Summons and edicts, one readable step at a time.
   for (const step of planSummons(state)) {
-    if (state.winner) return;
+    if (state.winner || generation !== duelGeneration) return;
     const index = state.enemy.hand.indexOf(step.defId);
     if (index < 0) continue;
     if (step.type === 'summon') {
@@ -251,7 +268,7 @@ async function enemyTurn() {
     await wait(620);
   }
   // Attacks, re-planned after each clash.
-  for (let guard = 0; guard < 6 && !state.winner; guard += 1) {
+  for (let guard = 0; guard < 6 && !state.winner && generation === duelGeneration; guard += 1) {
     const plan = planAttack(state);
     if (!plan) break;
     const before = state.player.hp;
@@ -267,7 +284,7 @@ async function enemyTurn() {
     }
     await wait(620);
   }
-  if (!state.winner) endTurn(state);
+  if (!state.winner && generation === duelGeneration) endTurn(state);
 }
 
 /* ---------------- verdict ---------------- */
@@ -316,7 +333,11 @@ $('table').addEventListener('click', (event) => {
 
 document.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
-  if (key === 'h') { $('help-screen').hidden = !$('help-screen').hidden; return; }
+  if (!$('help-screen').hidden) {
+    if (key === 'h' || key === 'escape' || key === 'enter') $('help-screen').hidden = true;
+    return; // nothing leaks through to the table behind the help
+  }
+  if (key === 'h') { $('help-screen').hidden = false; return; }
   if (key === 'm') { setMuted(!isMuted()); setHint(isMuted() ? 'Sound off.' : 'Sound on.'); return; }
   if (key === 'r' && $('title-screen').hidden) { startDuel(); return; }
   if (!$('title-screen').hidden && (key === 'enter' || key === ' ')) { startDuel(); return; }
@@ -326,17 +347,27 @@ document.addEventListener('keydown', (event) => {
   if (key === 'escape') { clearSelection(); setHint('Selection cleared.'); refresh(); return; }
   if (key === ' ') { event.preventDefault(); onEndTurn(); return; }
   if (key === 'arrowleft' || key === 'arrowright') {
-    cursorLane = (cursorLane + (key === 'arrowright' ? 1 : 2)) % 3;
-    if (ui.placingLane) { ui.cursorLane = cursorLane; refresh(); }
+    const step = key === 'arrowright' ? 1 : -1;
+    if (ui.placingLane) {
+      cursorLane = (cursorLane + step + 3) % 3;
+      ui.cursorLane = cursorLane;
+      refresh();
+    } else if (ui.targetUids?.length || ui.targetHero) {
+      // Cycle the keyboard cursor through every legal target, hero included.
+      const options = [...(ui.targetUids || []), ...(ui.targetHero ? ['hero'] : [])];
+      const at = Math.max(0, options.indexOf(ui.cursorUid));
+      ui.cursorUid = options[(at + step + options.length) % options.length];
+      refresh();
+    }
     return;
   }
   if (key === 'enter') {
     if (ui.placingLane) {
       const lane = state.player.board[cursorLane] ? state.player.board.findIndex((card) => !card) : cursorLane;
       if (lane >= 0) placeSelected(lane);
-    } else if (ui.selectedAttacker && ui.targetHero === 'enemy') strikeWithSelected(null);
-    else if (ui.selectedAttacker && ui.targetUids?.length) strikeWithSelected(ui.targetUids[0]);
-    else if (ui.selectedHand !== undefined && ui.targetUids?.length) castSelectedEdict(ui.targetUids[0]);
+    } else if (ui.selectedAttacker && ui.cursorUid === 'hero') strikeWithSelected(null);
+    else if (ui.selectedAttacker && ui.cursorUid !== undefined) strikeWithSelected(ui.cursorUid);
+    else if (ui.selectedHand !== undefined && ui.cursorUid !== undefined) castSelectedEdict(ui.cursorUid);
   }
 });
 
